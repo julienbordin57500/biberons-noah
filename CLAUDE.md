@@ -41,3 +41,9 @@ Toujours répondre en français, à un utilisateur novice. Les commentaires du c
 - URL et clé Supabase, `droits.sql` (ce que la famille peut voir), les vraies données dans Supabase.
 - Le filtre `carnet-noah-` dans `sw.js` : il évite d'effacer la mémoire de l'appli d'Hortense.
 - Ne jamais committer, pousser ou appliquer un SQL sans accord.
+
+## Retouche « Unslop » (02/12/2026, v48)
+- Titre de l'écran d'accueil en couleur unie (plus de dégradé qui défile), petits titres sans MAJUSCULES espacées, textes un cran moins gras.
+- Fin de `commun.js` : les émojis « outils » (📶 ✏ 🗑 💾 📊 📈 📋 📅 🕓 📝 👀 📤 📌) s'affichent en fines icônes (classe `.emj`, style en fin de `style.css`).
+  Les émojis du bébé et des animaux restent (caractère du carnet). Le texte copié du récap n'est pas touché. Pour garder un émoji : classe `noemj`.
+- Décor savane et animations gardés tels quels (demandés par Julien).

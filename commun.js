@@ -8,7 +8,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const $ = (id) => document.getElementById(id);
 
 // Version de l'appli : quand elle change sur le serveur, les téléphones se mettent à jour tout seuls
-const VERSION_APPLI = "47";
+const VERSION_APPLI = "48";
 
 // Jeton de connexion (fourni par auth.js une fois le profil connecté)
 let obtenirJeton = async () => null;
@@ -823,3 +823,46 @@ function demanderReveilOublie(debut) {
     dlg.showModal();
   });
 }
+
+// Retouche « Unslop » (02/12/2026) : les émojis « outils » (crayon, poubelle, calendrier…) deviennent de fines icônes.
+// Les émojis du bébé (biberon, couche, dodo, animaux) restent : c'est le caractère du carnet.
+// Ne touche qu'à l'affichage (jamais aux données ni au texte copié du récap).
+(() => {
+  const P = {
+    "📶": '<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r=".6"/>',
+    "✏": '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+    "🗑": '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
+    "💾": '<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M7 3v5h8M7 21v-7h10v7"/>',
+    "📊": '<path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-9"/>',
+    "📈": '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/>',
+    "📋": '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h4"/>',
+    "📅": '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    "🕓": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    "📝": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    "👀": '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    "📤": '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/>',
+    "📌": '<path d="M12 17v5M9 3h6l-1 6 4 4v2H6v-2l4-4Z"/>',
+  };
+  const RE = new RegExp("(" + Object.keys(P).join("|") + ")\\uFE0F?", "g");
+  const EXCLU = "textarea,input,select,option,script,style,svg,title,pre,[contenteditable],.noemj";
+  const svg = (e) => `<svg class="emj" viewBox="0 0 24 24" aria-hidden="true">${P[e]}</svg>`;
+  function convertir(racine) {
+    const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+    const noeuds = [];
+    while (w.nextNode()) {
+      const n = w.currentNode;
+      RE.lastIndex = 0;
+      if (RE.test(n.nodeValue) && !n.parentElement?.closest(EXCLU)) noeuds.push(n);
+    }
+    for (const n of noeuds) {
+      const t = document.createElement("template");
+      t.innerHTML = n.nodeValue.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])
+        .replace(RE, (_, e) => svg(e));
+      n.replaceWith(t.content);
+    }
+  }
+  let prevu = false;
+  const relancer = () => { if (prevu) return; prevu = true; setTimeout(() => { prevu = false; convertir(document.body); }, 0); };
+  const demarrer = () => { convertir(document.body); new MutationObserver(relancer).observe(document.body, { childList: true, subtree: true, characterData: true }); };
+  if (document.body) demarrer(); else document.addEventListener("DOMContentLoaded", demarrer);
+})();
